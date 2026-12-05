@@ -33,6 +33,9 @@ nav.side{border-right:1px solid var(--line);background:var(--soft);padding:12px 
 .st.done{background:var(--ac-l);border-color:var(--ac-l2);color:var(--ac-d)}
 .st.sent{background:var(--ac);border-color:var(--ac);color:#fff}
 main{padding:18px 28px 80px;max-width:1280px}
+html.m-solo .wrap{background:#fff6e6}html.m-solo main .box{background:#fffdf8}html.m-solo main h1{border-left:6px solid #e0a040;padding-left:10px}
+html.m-team .wrap{background:#e9f4ee}html.m-team main .box{background:#f8fcf9}html.m-team main h1{border-left:6px solid #1f7a4d;padding-left:10px}
+.rolebadge{display:inline-block;font-size:.72em;font-weight:800;border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:middle}html.m-solo .rolebadge{background:#f3d9a8;color:#6b4200}html.m-team .rolebadge{background:#cfe8da;color:#14553a}
 h1{font-size:1.5em;margin:4px 0 2px}
 .meta{color:var(--sub);font-size:.88em;margin-bottom:12px}
 .meta b{color:var(--ac-d)}
@@ -107,8 +110,8 @@ function blankT(){return {interview:{q1:'',q2:'',who:'',where:'',res:'',conflict
  bmc:{name:'',kp:'',ka:'',kr:'',vp:'',cr:'',ch:'',cs:'',cost:'',rev:''},bmd:{players:[0,1,2,3,4,5].map(()=>({name:'',role:''})),flows:[0,1,2,3,4,5,6,7].map(()=>({from:'',to:'',kind:'',what:''}))},
  path:{who:'',where:'',res:'',conflict:'',fallback:''},shape:{title:'',concl:'',ask:'',first:'',three:{who:'',start:'',newv:''},cond:[null,null,null,null,null,null,null],condWhy:'',aiDiff:''},excl:{}};}
 function blank(){return {ver:1,big:false,sec:'me_profile',me:{sid:'',name:''},
- pre:{company:'',purpose:'',purposeWhy:'',j:{},p16:'',ind:'',job:'',nbc:'',c1:false,c2:''},
- hw:{inno:{company:'',c1:'',c2:'',c3:'',c4:'',c5:'',c6:'',c7:''},closed:{name:'',who:'',aim:'',proc:'',ok:'',ng:''},bmc:{name:'',kp:'',ka:'',kr:'',vp:'',cr:'',ch:'',cs:'',cost:'',rev:''},oi:{type:'',name:'',aim:'',who:'',ok:'',ng:''},jr:{v:'',o:'',s:'',x:''},refl:{a:'',b:'',c:''}},
+ pre:{company:'',purpose:'',purposeWhy:'',j:{},p16:'',ind:'',job:'',nbc:'',c1:false,c2:'',c2x:''},
+ hw:{inno:{company:'',c1:'',c2:'',c3:'',c4:'',c5:'',c6:'',c7:''},closed:{name:'',who:'',aim:'',proc:'',ok:'',ng:''},bmc:{name:'',kp:'',ka:'',kr:'',vp:'',cr:'',ch:'',cs:'',cost:'',rev:''},oi:{type:'',name:'',aim:'',who:'',ok:'',ng:''},jr:{v:'',o:'',s:'',x:''},refl:{a:'',b:'',c:''},rev:{}},
  sent:{},tsent:{},mine:null,T:blankT(),recs:[],teamAt:'',myRecs:[],draft:{who:'',rx:'',date:'',said:'',does:'',alt:'',star:'',note:'',fam:false}};}
 let S=load();
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.ver===1)return mg(blank(),x);}catch(e){}return blank();}
@@ -137,7 +140,7 @@ async function pullTeam(){if(!S.mine){await whoami();if(!S.mine)return;}try{cons
  if(newer&&(!isRec()||!S.dirty||confirm('ほかの端末で、もっと新しいチームの提出があります。それを読み込みますか？（この端末でまだ送っていない入力は消えます）'))){S.T=mg(blankT(),j.team.data);S.teamAt=j.team.at;S.dirty=false;}
  S.recs=dedupe(j.recs||[]);save();render();toast('チームの最新を読みました');}catch(e){toast(e.message);}}
 function dedupe(rs){const m={};rs.forEach(r=>{m[r.rid||Math.random()]=r;});return Object.values(m);}
-const TPH={q:'担当者への質問（12/18）',hyp:'仮説シート（1/7）',bmc:'ビジネスモデルキャンバス（1/21）',final:'最終の提出（2/4）',save:'共有'};
+const TPH={q:'担当者への質問（12/18）',hyp:'仮説シート（1/7）',bmc:'ビジネスモデルキャンバス（1/28）',final:'最終の提出（2/4）',save:'共有'};
 async function pushTeam(ph){ph=ph||'save';if(!isRec()){toast('チームの画面への入力と提出はチームリーダーだけができます');return;}if(!S.mine){await whoami();if(!S.mine)return;}const T=S.T;const data=JSON.parse(JSON.stringify(T));data.title=T.shape.title;data.summary=T.shape.concl;
  const len=JSON.stringify(data).length;if(len>48000){toast(`中身が長すぎて送れません（${len}字／上限約48,000字）。AIの答えなど長い欄を短くしてください`);return;}if(len>40000)toast(`中身が長くなっています（${len}字）。上限は約48,000字です`);
  try{const j=await post({op:'team',sid:S.me.sid,name:S.me.name,team:S.mine.team,phase:ph,baseAt:S.teamAt||'',data});S.teamAt=j.at;S.dirty=false;if(ph!=='save')S.tsent[ph]=j.at;save();render();toast(ph==='save'?'メンバーに共有しました':TPH[ph]+'を提出しました（メンバーにも共有されます）');}catch(e){if(e.code==='conflict'){toast('ほかの端末で新しい提出があります。「チームの最新を読む」を押してから、直して送ってください');}else toast(e.message);}}
@@ -167,6 +170,7 @@ const SEC=[
  {g:'ひとりの課題',id:'me_closed',t:'クローズドイノベーションの事例',d:'12/24（木）23:59',r:()=>secHw('closed'),st:()=>S.sent.closed?'sent':''},
  {g:'ひとりの課題',id:'me_rec',t:'聞き取りを送る（1件ずつ）',d:'年末年始〜1/7',r:secRecSend,st:()=>S.myRecs.length?'done':''},
  {g:'ひとりの課題',id:'me_oi',t:'オープンイノベーションの事例',d:'1/28（木）23:59',r:()=>secHw('oi'),st:()=>S.sent.oi?'sent':''},
+ {g:'ひとりの課題',id:'me_rev',t:'講評（他チームの発表）',d:'2/5 講義中（23:59まで）',r:secRev,st:()=>S.sent.rev?'sent':(Object.keys(S.hw.rev||{}).some(k=>S.hw.rev[k])?'done':'')},
  {g:'ひとりの課題',id:'me_jr',t:'JR九州の多角化の成功要因',d:'2/10（水）23:59',r:()=>secHw('jr'),st:()=>S.sent.jr?'sent':''},
  {g:'ひとりの課題',id:'me_refl',t:'振り返り',d:'2/18（木）23:59',r:()=>secHw('refl'),st:()=>S.sent.refl?'sent':''},
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_team',t:'チームと依頼主',d:'第3回 12/18',r:secTeam,st:()=>S.mine?'done':''},
@@ -176,7 +180,7 @@ const SEC=[
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_recs',t:'聞き取りの記録（集まったもの）',d:'年末年始→1/7（木）',r:secRecs,st:()=>S.recs.length?'done':''},
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_mid',t:'中間確認',d:'第6・7回 1/8',r:secMid,st:()=>S.T.mid.path?'done':''},
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_rework',t:'作り直す（ペルソナ×提供価値）',d:'第8・9回 1/22',r:secRework,st:()=>S.T.rev.judge?'done':''},
- {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_bm',t:'ビジネスモデル（キャンバス・図）',d:'キャンバスは1/21（木）23:59',r:secBm,st:()=>S.tsent.bmc?'sent':(S.T.bmc.vp?'done':'')},
+ {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_bm',t:'ビジネスモデル（キャンバス・図）',d:'第8・9回 1/22→キャンバスは1/28（木）23:59',r:secBm,st:()=>S.tsent.bmc?'sent':(S.T.bmc.vp?'done':'')},
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_partner',t:'組む',d:'第10・11回 1/29',r:secPartner,st:()=>S.T.partners.some(p=>p.gain)?'done':''},
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_path',t:'社内で通す道（条件7）',d:'第3回→2/4',r:secPath,st:()=>S.T.path.who&&S.T.path.where?'done':''},
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_shape',t:'形にする（エグゼクティブサマリー）',d:'2/4（木）23:59',r:secShape,st:()=>S.T.shape.concl?'done':''},
@@ -189,12 +193,12 @@ function render(){document.documentElement.classList.toggle('big',!!S.big);
  if(location.hash==='#k'){$('app').innerHTML=mobile();return;}
  const sec=SEC.find(s=>s.id===S.sec)||SEC[0];const ca=condAuto();let g='';
  const nav=SEC.map(s=>{const h=s.g!==g?`<div class="grp">${s.g}</div>`:'';g=s.g;const st=s.st();return h+`<button class="it ${s.id===sec.id?'on':''}" data-go="${s.id}"><span>${s.t}<small>${s.d}</small></span><span class="st ${st}">${st==='sent'?'提出済み':st==='done'?'記入中':'—'}</span></button>`;}).join('');
- const team=sec.id.startsWith('t_');
+ const team=sec.id.startsWith('t_');document.documentElement.classList.toggle('m-team',team);document.documentElement.classList.toggle('m-solo',!team);
  $('app').innerHTML=`<header><span class="brand">コーポレート・アントレプレナーシップ特論（CE特論）<br><small>ワークベンチ</small></span><span class="who">${S.me.name?esc(S.me.name):'（氏名未入力）'}${S.mine?`｜チーム${esc(S.mine.team)}・${esc(S.mine.company||'')}・${esc(S.mine.role)}`:''}</span>
  <span class="conds"><span class="l">依頼主の7つの条件</span>${ca.map((v,i)=>`<span class="cd ${v?'on':''}" title="${esc(COND[i])}">${i+1}</span>`).join('')}</span>
  <button class="hbtn" data-act="pull">チームの最新を読む</button>${isRec()?`<button class="hbtn p" data-act="push" title="いまの入力をメンバーに共有します（提出は各画面のボタン）">メンバーに共有</button>`:''}<button class="hbtn" data-act="menu">控え・文字</button></header>
  <div class="wrap"><nav class="side">${nav}<p class="note" style="margin:16px 8px">画面の版：${esc(CFG.version)}${CFG.endpoint?'':'<br><span class="warn">受け口が未設定（提出はできません）</span>'}</p></nav>
- <main><h1>${sec.t}</h1><div class="meta">${sec.d?`締切・回：<b>${sec.d}</b>　`:''}${team&&S.teamAt?`チームの最新：${fmt(S.teamAt)}`:''}</div>
+ <main><h1>${sec.t}<span class="rolebadge">${team?'チーム（チームリーダーが入力）':'ひとり（各自が入力）'}</span></h1><div class="meta">${sec.d?`締切・回：<b>${sec.d}</b>　`:''}${team&&S.teamAt?`チームの最新：${fmt(S.teamAt)}`:''}</div>
  ${team&&!S.mine?`<div class="ro">12/18のチーム編成のあと使えます。<button class="btn g" data-act="whoami">自分のチームを確かめる</button></div>`:''}
  ${team&&S.mine&&!isRec()&&sec.id!=='t_team'?`<div class="ro">入力と提出はチームリーダー（チームで1人）だけです。あなたの画面は「チームの最新を読む」で更新されます。聞き取りは左の「聞き取りを送る」から。</div>`:''}
  <fieldset ${team&&(!isRec()&&sec.id!=='t_team')?'disabled':''}>${sec.r()}</fieldset></main></div>`;}
@@ -212,8 +216,7 @@ function secPre(){const P=S.pre;return `<div class="grid2"><div class="box"><h3>
  <div class="grid3" style="margin-top:14px"><div class="box"><h3>4. 16Personalitiesのタイプ</h3>${tx('pre.p16','','例：ENFP（広報運動家）')}<p class="note">チーム編成のバランスにだけ使い、資料や記録には残しません</p></div>
  <div class="box"><h3>5. 業界・職種</h3>${tx('pre.ind','業界','')}${tx('pre.job','職種','')}</div>
  <div class="box"><h3>6. 九州大学ロバート・ファン／アントレプレナーシップ・センター（QREC）の「ニュービジネス・クリエーション（NBC）」（2026年10〜11月）</h3>${seg('pre.nbc',['受講した','受講していない'])}<p class="note">集計を分けるためだけに使います</p></div></div>
- <div class="grid2" style="margin-top:14px"><div class="box"><h3>同意①（必須）依頼主の社内情報の守秘</h3><p class="note">第3回の聞き取りと、その後の講義で知った依頼主の社内の情報を、講義の外で話したり書いたりしません。SNSや生成AIのサービスに入力しません。</p>${seg('pre.c1',['同意する'])}</div>
- <div class="box"><h3>同意②（任意）判定の集計への利用</h3><p class="note">事前課題の判定を、名前を外した集計値として講義の方法の改善に使います。同意しなくても成績には影響しません。</p>${seg('pre.c2',['同意する','同意しない'])}</div></div>
+ <div class="box soft" style="margin-top:14px"><h3>提出にあたって（同意したものとみなします）</h3><p class="note" style="margin:0">この事前課題を提出したことをもって、次の2点に同意したものとみなします。① 第3回の聞き取りと、その後の講義で知った依頼主の社内の情報を、講義の外で話したり書いたりしない。SNSや生成AIのサービスに入力しない。② 事前課題の判定を、名前を外した集計値として講義の方法の改善に使う（②を望まない人は下で選んでください。成績には影響しません）。</p>${seg('pre.c2x',['集計に使わないでほしい'])}</div>
  <div class="bar"><button class="btn" data-act="sub-pre">事前課題を提出</button>${S.sent.pre?`<span class="note">提出済み ${fmt(S.sent.pre)}（何度でも出し直せます。最後のものが使われます）</span>`:''}</div>`;}
 const HW={closed:{name:'制度の名称',who:'① 制度の対象者',aim:'② 制度の目的',proc:'③ 制度のプロセス',ok:'④ 制度の成功点',ng:'⑤ 制度の課題'},oi:{name:'制度名',aim:'① オープンイノベーションの目的',who:'② 対象者（イノベーションの相手）',ok:'③ 目的に対してできていること',ng:'④ 目的に対してできていないこと'},jr:{v:'① 経営トップのコミットメント（ビジョン）',o:'② 組織メカニズム（組織）',s:'③ イノベーションプロセスの構築（制度）',x:'④ その他（気づき・疑問）'},refl:{a:'① 講義にて学んだこと',b:'② 本郷さんへのメッセージ',c:'あわせて：社外の反応と社内の決定、どちらで案が変わったか（1行）'}};
 function secInno(){const b='hw.inno.';return `<p class="note">選んだ依頼主（JR九州・西鉄のどちらか）の1990年以降のグループの事業を、7つのマスに整理する（JR九州は国鉄民営化まで遡らない）。分からないマスは空けたままでよい。</p>
@@ -224,7 +227,13 @@ function secInno(){const b='hw.inno.';return `<p class="note">選んだ依頼主
  <div class="note" style="align-self:center">既存サービス</div><div class="box">${ta(b+'c6','価格最適化、既存商品/サービスの改善','',3)}</div><div class="box">${ta(b+'c7','新地域・新セグメントの開拓','',3)}</div><div></div>
  <div></div><div class="note c">既存顧客</div><div class="note c">新規顧客</div><div class="note c">顧客創出</div></div>
  <div class="bar"><button class="btn" data-act="sub-inno">提出</button>${S.sent.inno?`<span class="note">提出済み ${fmt(S.sent.inno)}</span>`:''}</div>`;}
-function secHw(k){const f=HW[k];return `${k==='jr'?'<p class="note">JR九州が国鉄民営化後に多角化によって上場に至った成功要因を、3つの視点で考察する（仮説でよい）。課題シートはゲスト講師に事前共有します。</p>':''}${k==='refl'?'<p class="note">本郷さんへの礼状に添えるもので、成績とは関係ありません。</p>':''}${k==='closed'||k==='oi'?'<p class="note">自社・所属先の制度をまとめる。自社に制度がない場合は書籍等から書く。</p>':''}${k==='oi'?`<label class="f">類型</label>${seg('hw.oi.type',['インバウンド型','アウトバウンド型','カップルド型'])}`:''}
+function secRev(){if(!S.hw.rev)S.hw.rev={};const V=['新規性','優位性','有効性','市場性'];
+ return `<div class="box soft"><p class="note" style="margin:0">発表を聞きながら、発表したチームごとに1行ずつ書きます（点数は付けない）。良かった点と直すとよい点は、4つの観点（新規性・優位性・有効性・市場性）のどれかを選んで書きます。自分のチームの行と、発表のなかった番号は空欄のままでよい。依頼主の判定との違いを知るためのもので、成績とは関係ありません。</p></div>
+ <table class="t" style="margin-top:12px"><tr><th style="width:8%">チーム</th><th>良かった点（観点）</th><th>直すとよい点（観点）</th><th style="width:24%">依頼主に「進める」と言ってもらうための一言</th></tr>
+ ${[1,2,3,4,5,6,7,8].map(i=>`<tr><td class="c"><b>${i}</b></td><td>${seg('hw.rev.g'+i+'v',V)}<textarea data-p="hw.rev.g${i}" rows="2">${esc(S.hw.rev['g'+i]||'')}</textarea></td><td>${seg('hw.rev.f'+i+'v',V)}<textarea data-p="hw.rev.f${i}" rows="2">${esc(S.hw.rev['f'+i]||'')}</textarea></td><td><textarea data-p="hw.rev.w${i}" rows="3">${esc(S.hw.rev['w'+i]||'')}</textarea></td></tr>`).join('')}</table>
+ <div class="bar"><button class="btn" data-act="sub-rev2">講評を提出</button>${S.sent.rev?`<span class="note">提出済み ${fmt(S.sent.rev)}（何度でも出し直せます）</span>`:''}</div>`;}
+function revData(){const r=S.hw.rev||{},d={};for(let i=1;i<=8;i++){const g=r['g'+i]||'',f=r['f'+i]||'',w=r['w'+i]||'';if(g||f||w)d['r'+i]=`良かった点（${r['g'+i+'v']||'—'}）：${g}／直すとよい点（${r['f'+i+'v']||'—'}）：${f}／一言：${w}`;}return d;}
+function secHw(k){const f=HW[k];return `${k==='jr'?'<p class="note">JR九州が国鉄民営化後に多角化によって上場に至った成功要因を、3つの視点で考察する（仮説でよい）。提出した内容は、事前にゲスト講師へ共有します。</p>':''}${k==='refl'?'<p class="note">本郷さんへの礼状に添えるもので、成績とは関係ありません。</p>':''}${k==='closed'||k==='oi'?'<p class="note">自社・所属先の制度をまとめる。自社に制度がない場合は書籍等から書く。</p>':''}${k==='oi'?`<label class="f">類型</label>${seg('hw.oi.type',['インバウンド型','アウトバウンド型','カップルド型'])}`:''}
  <div class="${Object.keys(f).length>3?'grid2':'grid3'}">${Object.keys(f).map(x=>`<div class="box">${ta('hw.'+k+'.'+x,f[x],'',x==='name'?2:6)}</div>`).join('')}</div>
  <div class="bar"><button class="btn" data-act="sub-${k}">提出</button>${S.sent[k]?`<span class="note">提出済み ${fmt(S.sent[k])}</span>`:''}</div>`;}
 function bmcGrid(b){return `${tx(b+'name','事業名','')}
@@ -248,7 +257,7 @@ function secTeam(){const m=S.mine;if(!m)return `<p class="note">12/18のチー�
  <div class="box"><h3>チームの合言葉</h3><div style="font-size:1.4em;font-weight:800;letter-spacing:.1em">${esc(m.tkey)}</div><p class="note">聞き取りを送るとき・チームの最新を読むときに使います（自動で入ります）。チームの外に教えないでください。</p></div></div>
  <p class="note">チームリーダーは12/18にチームで決めます。決まったら講師がボードで登録を直すので、全員「登録を読み直す」を押してください。</p><div class="bar"><button class="btn g" data-act="whoami">登録を読み直す</button><button class="btn g" data-act="pull">チームの最新を読む</button></div>`;}
 function secInterview(){const p='T.interview.';return `<div class="grid2"><div class="box"><h3>担当者への質問（12/18の講義中にチームで1〜2問）</h3>${ta(p+'q1','質問1','公開情報で分かることは聞かない',2)}${ta(p+'q2','質問2','',2)}<p class="note">チーム編成のあと、聞き取りの前にチームで決めて入力し、下のボタンで講師に送ります（講師が担当者に見せます）。答えられないことは答えなくてよい、と最初に伝えます。</p>${subBtn('q','質問を講師に送る（12/18 講義中）')}</div>
- <div class="box soft"><h3>進め方（各社30分）</h3><p class="note" style="margin:0">冒頭5分：担当者から「新規事業が社内でどう進み、どこで決まるか」。残りの時間：その会社を選んだチームから、チームの順に質問する。聞いた内容は守秘（同意①）。</p></div></div>
+ <div class="box soft"><h3>進め方（21:00〜21:40、各社20分）</h3><p class="note" style="margin:0">冒頭5分：担当者から「新規事業が社内でどう進み、どこで決まるか」。残りの時間：その会社を選んだチームから、チームの順に質問する。聞いた内容は守秘（事前課題の提出で同意したものとみなす）。</p></div></div>
  <h3 style="margin:16px 0 6px">聞いたこと（相手の言葉のまま）</h3><div class="grid2"><div class="box">${ta(p+'qa','7つの力の「？」への答え','',4)}</div><div class="box">${ta(p+'who','最初の一歩を誰が決めるか','',2)}${ta(p+'where','どの場で通すか','',2)}</div>
  <div class="box">${ta(p+'res','借りられそうな社内の資源（人・予算・設備・顧客との接点）','',3)}</div><div class="box">${ta(p+'conflict','既存の事業とぶつかる点・助け合える点','',3)}</div></div>`;}
 function secFind(){const T=S.T;const tr=T.treas.map((t,i)=>({i,...t})).filter(t=>t.w);const pb=T.troubles.map((p,j)=>({j,p})).filter(x=>x.p);const c=T.cell;
@@ -275,11 +284,11 @@ function secRework(){const T=S.T,H=T.hyp,I=T.interview;const before=[H.star,[H.w
  return `<table class="t"><tr><th style="width:18%">仮説シートの欄</th><th style="width:20%">聞く前（自動）</th><th style="width:20%">聞いた結果</th><th style="width:20%">どうするか</th><th>新しい案（前の案は消さない）</th></tr>
  ${REVROWS.map((r,i)=>`<tr><th>${r}</th><td class="note">${esc(before[i])||'—'}</td><td>${seg('T.rev.rows.'+i+'.res',STAR)}</td><td>${seg('T.rev.rows.'+i+'.act',['直す','変えない','新しく借りる'])}</td><td><textarea data-p="T.rev.rows.${i}.nw" rows="2">${esc(T.rev.rows[i].nw)}</textarea></td></tr>`).join('')}</table>
  <div class="grid2" style="margin-top:12px"><div class="box"><h3>判断</h3>${seg('T.rev.judge',['続ける','直す','やめる'])}${ta('T.rev.why','理由（どの反応・どの条件に当たったか）','',2)}<p class="note">続ける：★が合っていて「動いた」以上がある／直す：★が外れた、または「動いた」以上がない／やめる：やめる条件に当たった（やめた理由と次に確かめることを発表）</p></div>
- <div class="box soft"><p class="note" style="margin:0">決めたあとで、下のペルソナ×提供価値と、各自のビジネスモデルキャンバス（1/21）を書き直す。</p></div></div>
+ <div class="box soft"><p class="note" style="margin:0">決めたあとで、下のペルソナ×提供価値と、チームのビジネスモデルキャンバス（1/22に作り、1/28提出）に進む。</p></div></div>
  <h3 style="margin:16px 0 6px">ターゲット顧客（ペルソナ）× 提供価値</h3><div class="grid2"><div class="box">${ta('T.persona.who','ペルソナ（立場・状況。聞いた人の言葉から）','',2)}${ta('T.persona.scene','困る場面','',2)}${ta('T.persona.gain','嬉しいこと（ゲイン）','',2)}${ta('T.persona.pain','嫌なこと（ペイン）','',2)}</div>
  <div class="box">${ta('T.value.give','提供価値（商品・サービス）','',2)}${ta('T.value.gainUp','嬉しいことを増やす要因','',2)}${ta('T.value.painDown','嫌なことを減らす要因','',2)}</div></div>`;}
 const NODES=()=>['依頼主（自社）'].concat(S.T.bmd.players.map(p=>p.name).filter(Boolean));
-function secBm(){const D=S.T.bmd;const nodes=NODES();return `<h3 style="margin:0 0 6px">チームのビジネスモデルキャンバス（チームで1枚）</h3><p class="note" style="margin:0 0 8px">チームで選んだ、聞き取りの結果で直した案を1つ。1/21（木）23:59までにチームリーダーが提出します。第8〜11回で作り直したら、出し直します。</p>${bmcGrid('T.bmc.')}${subBtn('bmc','ビジネスモデルキャンバスを提出（1/21）')}
+function secBm(){const D=S.T.bmd;const nodes=NODES();return `<h3 style="margin:0 0 6px">チームのビジネスモデルキャンバス（チームで1枚）</h3><p class="note" style="margin:0 0 8px">チームで選んだ、聞き取りの結果で直した案を1つ。1/22の講義中に作り、1/28（木）23:59までにチームリーダーが提出します。第10・11回で作り直したら、出し直します。</p>${bmcGrid('T.bmc.')}${subBtn('bmc','ビジネスモデルキャンバスを提出（1/28）')}
  <h3 style="margin:18px 0 6px">ビジネスモデル図（誰と誰の間で、お金・情報・モノ／サービスがどう流れるか）</h3>
  <div class="grid2"><div><table class="t"><tr><th style="width:42%">登場する相手（最大6）</th><th>役割</th></tr>${D.players.map((p,i)=>`<tr><td><input type="text" data-p="T.bmd.players.${i}.name" value="${esc(p.name)}" placeholder="${['顧客','組む相手','利用者','自治体','金融機関','サプライヤー'][i]}"></td><td><input type="text" data-p="T.bmd.players.${i}.role" value="${esc(p.role)}"></td></tr>`).join('')}</table>
  <table class="t" style="margin-top:10px"><tr><th>から</th><th>へ</th><th>種類</th><th>中身</th></tr>${D.flows.map((f,i)=>`<tr><td><select data-p="T.bmd.flows.${i}.from"><option value=""></option>${nodes.map(n=>`<option ${f.from===n?'selected':''}>${esc(n)}</option>`).join('')}</select></td><td><select data-p="T.bmd.flows.${i}.to"><option value=""></option>${nodes.map(n=>`<option ${f.to===n?'selected':''}>${esc(n)}</option>`).join('')}</select></td><td><select data-p="T.bmd.flows.${i}.kind"><option value=""></option>${['お金','情報','モノ・サービス'].map(k=>`<option ${f.kind===k?'selected':''}>${k}</option>`).join('')}</select></td><td><input type="text" data-p="T.bmd.flows.${i}.what" value="${esc(f.what)}"></td></tr>`).join('')}</table></div>
@@ -359,7 +368,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.cell){S.T.cell=d.cell.split(',').map(Number);save();const y=scrollY;render();scrollTo(0,y);return;}
  const a=d.act;if(!a)return;
  if(a==='whoami')whoami();else if(a==='pull')pullTeam();else if(a==='push')pushTeam('save');else if(a==='tsub')pushTeam(d.ph);else if(a==='upload')uploadFile();else if(a==='sendrec')sendRec();else if(a==='ppt')exportPpt();
- else if(a==='sub-pre'){if(S.pre.c1!=='同意する'){toast('同意①（守秘）が必要です');return;}submitMe('pre',S.pre);}
+ else if(a==='sub-pre'){S.pre.c1='同意する';S.pre.c2=S.pre.c2x==='集計に使わないでほしい'?'同意しない':'同意する';submitMe('pre',S.pre);}
+ else if(a==='sub-rev2'){submitMe('rev',revData());}
  else if(a.startsWith('sub-')){const k=a.slice(4);submitMe(k,S.hw[k]);}
  else if(a==='copyai'){const t=aiPrompt();navigator.clipboard.writeText(t).then(()=>toast('コピーしました')).catch(()=>toast('コピーできません。文を選んでコピーしてください'));}
  else if(a==='addpartner'){S.T.partners.push({lack:'',from:'',stage:'',gain:'',burden:''});save();render();}
@@ -368,7 +378,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(a==='restore')$('fileIn').click();else if(a==='close')render();
 });
 $('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(o.app!=='ce2026')throw 0;S=mg(blank(),o.state);save();render();toast('控えから戻しました');}catch(x){toast('このファイルは読み込めません');}});e.target.value='';});
-function menu(){$('app').innerHTML=`<div class="mob"><h1>控え・文字</h1><div class="box"><div class="bar"><button class="btn g" data-act="big">文字：${S.big?'ふつうに':'大きく'}</button></div><div class="bar"><button class="btn g" data-act="backup">控えをファイルに保存</button><button class="btn g" data-act="restore">控えから戻す</button></div><p class="note">入力はこの端末に自動で保存されています。端末を替えるときは控えのファイルを使います。</p></div><div class="bar"><button class="btn" data-act="close">もどる</button></div></div>`;}
+function menu(){document.documentElement.classList.remove('m-team','m-solo');$('app').innerHTML=`<div class="mob"><h1>控え・文字</h1><div class="box"><div class="bar"><button class="btn g" data-act="big">文字：${S.big?'ふつうに':'大きく'}</button></div><div class="bar"><button class="btn g" data-act="backup">控えをファイルに保存</button><button class="btn g" data-act="restore">控えから戻す</button></div><p class="note">入力はこの端末に自動で保存されています。端末を替えるときは控えのファイルを使います。</p></div><div class="bar"><button class="btn" data-act="close">もどる</button></div></div>`;}
 addEventListener('hashchange',render);
 (function(){const p=new URLSearchParams(location.search);if(p.get('sec'))S.sec=p.get('sec');})();
 render();
