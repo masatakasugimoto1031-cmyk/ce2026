@@ -41,30 +41,33 @@ const CFG=window.CE_CONFIG||{endpoint:''};
 const JK=new URLSearchParams(location.search).get('k')||'';
 const COND=['どの強みを使うかを、出所と一緒に指差せる','届ける相手と、いまの代わりの手段が分かっている','組む相手と、相手に増えるものが相手の言葉で書かれている','本人か同じ立場の人から「動いた」以上の反応がある','やめる条件と★があり、聞き取りでどうなったかが分かる','始めるための3つの問いに答え、最初の一歩が本業を止めず半年以内に試せる','社内で通す道（誰が決め、どの場で、何を借り、既存事業とどう関わるか）'];
 const JD=['進める','条件つきで進める','見送る'];
+const AX=[['顧客と課題','誰の、どんな困りごとかが、聞いた事実で示されているか'],['コンセプト','依頼主の強みで、これまでにない何を渡すかが一言で言えるか'],['実感価値','相手がお金や手間を払ってでも欲しいと、反応で示せているか'],['解決策','渡すものが実際に作れ、最初の一歩が具体的か'],['市場性と優位','広がりがあり、いまの代わりの手段より選ばれる理由があるか']];
 const KEY='ce2026_hantei_'+JK;
 let INFO=null,CUR='',S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){}
 const $=id=>document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600);}
 function keep(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-function st(t){return S[t]=S[t]||{cond:[null,null,null,null,null,null,null],judge:'',why:'',text:'',sent:''};}
+function st(t){S[t]=S[t]||{cond:[null,null,null,null,null,null,null],judge:'',why:'',text:'',sent:''};if(!S[t].sc)S[t].sc=[null,null,null,null,null];return S[t];}
 async function load(){if(!CFG.endpoint||!JK){$('app').innerHTML='<h1>判定の入力</h1><p>リンクが正しくありません。講師にお知らせください。</p>';return;}
  try{const r=await fetch(CFG.endpoint+'?'+new URLSearchParams({op:'judgeinfo',jkey:JK}));const j=await r.json();if(!j.ok)throw new Error(j.err);INFO=j;CUR=(j.teams[0]||j.others[0]||{}).team||'';render();}catch(e){$('app').innerHTML=`<h1>判定の入力</h1><p>${esc(e.message)}</p>`;}}
-function render(){const own=INFO.teams.find(t=>t.team===CUR);const oth=INFO.others.find(t=>t.team===CUR);const s=st(CUR);
+function render(){const _y=scrollY;_render();scrollTo(0,_y);}
+function _render(){const own=INFO.teams.find(t=>t.team===CUR);const oth=INFO.others.find(t=>t.team===CUR);const s=st(CUR);
  $('app').innerHTML=`<h1>${esc(INFO.company)}のご担当者さま　判定の入力</h1><p class="note">各チームの発表（6分）と問い（9分）のあとに入力してください。押すとすぐ講師の画面に届きます。何度でも送り直せます（最後のものを使います）。</p>
  <div class="note" style="margin-top:8px">${esc(INFO.company)}を選んだチーム（判定）</div><div class="tabs">${INFO.teams.map(t=>`<button data-t="${t.team}" class="${t.team===CUR?'on':''} ${st(t.team).sent?'done':''}">チーム${t.team}</button>`).join('')}</div>
  <div class="note">他社を選んだチーム（ひと言）</div><div class="tabs">${INFO.others.map(t=>`<button data-t="${t.team}" class="${t.team===CUR?'on':''} ${st(t.team).sent?'done':''}">チーム${t.team}</button>`).join('')}</div>
  ${own?ownForm(own,s):oth?othForm(oth,s):''}`;}
 function ownForm(t,s){return `<div class="box soft"><b>チーム${t.team}　${esc(t.title)}</b><div>${esc(t.one)}</div>${t.ask?`<div class="note" style="margin-top:6px">お願い：${esc(t.ask)}</div>`:''}${t.first?`<div class="note">最初の一歩：${esc(t.first)}</div>`:''}</div>
  <div class="box"><b>7つの条件</b><p class="note">そろっていれば○、足りなければ×（迷えば空欄のまま）</p>${COND.map((c,i)=>`<div class="row"><div>${i+1}. ${c}</div><div class="seg">${['○','×'].map(v=>`<button data-c="${i}" data-v="${v}" class="${s.cond[i]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')}</div>
+ <div class="box"><b>5つの評価軸（5段階）</b><p class="note">1 足りない／2 見えているが根拠が薄い／3 聞いた事実で裏付けがある（最終で届いてほしい水準）／4 根拠が厚く、筋が通っている／5 期待を超える。資料の見栄えより中身でお付けください（迷えば空欄のまま）</p>${AX.map((a,i)=>`<div class="row"><div>${a[0]}<div class="note">${a[1]}</div></div><div class="seg">${[1,2,3,4,5].map(v=>`<button data-s="${i}" data-v="${v}" class="${s.sc[i]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')}</div>
  <div class="box big"><b>社内の会議なら</b><div style="margin-top:8px" class="seg">${JD.map(v=>`<button data-j="${v}" class="${s.judge===v?'on':''}">${v}</button>`).join('')}</div>
  <p class="note" style="margin:10px 0 4px">理由・条件（ひと言で）</p><textarea data-f="why">${esc(s.why)}</textarea></div>
  <button class="btn" data-send="judge">チーム${t.team}の判定を送る</button>${s.sent?`<p class="note">送信済み ${esc(s.sent)}</p>`:''}`;}
 function othForm(t,s){return `<div class="box soft"><b>チーム${t.team}　${esc(t.title)}</b></div><div class="box"><b>他社の新規事業担当として、ひと言</b><textarea data-f="text">${esc(s.text)}</textarea></div><button class="btn" data-send="comment">ひと言を送る</button>${s.sent?`<p class="note">送信済み ${esc(s.sent)}</p>`:''}`;}
-async function send(kind){const s=st(CUR);const data=kind==='judge'?{kind,cond:s.cond,judge:s.judge,why:s.why}:{kind,text:s.text};if(kind==='judge'&&!s.judge){toast('「進める／条件つきで進める／見送る」を選んでください');return;}if(kind==='comment'&&!s.text.trim()){toast('ひと言を入れてください');return;}
+async function send(kind){const s=st(CUR);const data=kind==='judge'?{kind,cond:s.cond,sc:s.sc,judge:s.judge,why:s.why}:{kind,text:s.text};if(kind==='judge'&&!s.judge){toast('「進める／条件つきで進める／見送る」を選んでください');return;}if(kind==='comment'&&!s.text.trim()){toast('ひと言を入れてください');return;}
  try{const r=await fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'judge',jkey:JK,team:CUR,data})});const j=await r.json();if(!j.ok)throw new Error(j.err);const d=new Date();s.sent=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;keep();render();toast('送りました');}catch(e){toast(e.message);}}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;const s=st(CUR);
- if(d.t){CUR=d.t;render();}else if(d.c!=null){s.cond[+d.c]=s.cond[+d.c]===d.v?null:d.v;keep();render();}else if(d.j){s.judge=d.j;keep();render();}else if(d.send)send(d.send);});
+ if(d.t){CUR=d.t;_render();scrollTo(0,0);}else if(d.c!=null){s.cond[+d.c]=s.cond[+d.c]===d.v?null:d.v;keep();render();}else if(d.s!=null){const v=+d.v;s.sc[+d.s]=s.sc[+d.s]===v?null:v;keep();render();}else if(d.j){s.judge=d.j;keep();render();}else if(d.send)send(d.send);});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){st(CUR)[t.dataset.f]=t.value;keep();}});
 load();
 </script>
