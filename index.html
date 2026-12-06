@@ -111,7 +111,7 @@ function blankT(){return {interview:{q1:'',q2:'',who:'',where:'',res:'',conflict
  path:{who:'',where:'',res:'',conflict:'',fallback:''},shape:{title:'',concl:'',ask:'',first:'',three:{who:'',start:'',newv:''},cond:[null,null,null,null,null,null,null],condWhy:'',aiDiff:''},excl:{}};}
 function blank(){return {ver:1,big:false,sec:'me_profile',me:{sid:'',name:''},
  pre:{company:'',purpose:'',purposeWhy:'',j:{},p16:'',ind:'',job:'',nbc:'',c1:false,c2:'',c2x:''},
- hw:{inno:{company:'',c1:'',c2:'',c3:'',c4:'',c5:'',c6:'',c7:''},closed:{name:'',who:'',aim:'',proc:'',ok:'',ng:''},bmc:{name:'',kp:'',ka:'',kr:'',vp:'',cr:'',ch:'',cs:'',cost:'',rev:''},oi:{type:'',name:'',aim:'',who:'',ok:'',ng:''},jr:{v:'',o:'',s:'',x:''},refl:{a:'',b:'',c:''},rev:{}},
+ hw:{inno:{company:'',c1:'',c2:'',c3:'',c4:'',c5:'',c6:'',c7:''},closed:{name:'',who:'',aim:'',proc:'',ok:'',ng:''},bmc:{name:'',kp:'',ka:'',kr:'',vp:'',cr:'',ch:'',cs:'',cost:'',rev:''},oi:{type:'',name:'',aim:'',who:'',ok:'',ng:''},jr:{v:'',o:'',s:'',x:''},refl:{a:'',b:'',c:''},post:{q1:'',q2:'',q3:'',q4:'',q5:'',q6:''},rev:{}},
  sent:{},tsent:{},mine:null,T:blankT(),recs:[],teamAt:'',myRecs:[],draft:{who:'',rx:'',date:'',said:'',does:'',alt:'',star:'',note:'',fam:false}};}
 let S=load();
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.ver===1)return mg(blank(),x);}catch(e){}return blank();}
@@ -175,6 +175,7 @@ const SEC=[
  {g:'ひとりの課題',id:'me_rev',t:'講評（他チームの発表）',d:'2/5 講義中（23:59まで）',r:secRev,st:()=>S.sent.rev?'sent':(Object.keys(S.hw.rev||{}).some(k=>S.hw.rev[k])?'done':'')},
  {g:'ひとりの課題',id:'me_jr',t:'JR九州の多角化の成功要因',d:'2/10（水）23:59',r:()=>secHw('jr'),st:()=>S.sent.jr?'sent':''},
  {g:'ひとりの課題',id:'me_refl',t:'振り返り',d:'2/18（木）23:59',r:()=>secHw('refl'),st:()=>S.sent.refl?'sent':''},
+ {g:'ひとりの課題',id:'me_post',t:'本講座の振り返り（6問）',d:'2/18（木）23:59',r:()=>secHw('post'),st:()=>S.sent.post?'sent':''},
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_team',t:'チームと依頼主',d:'第3回 12/18',r:secTeam,st:()=>S.mine?'done':''},
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_interview',t:'担当者への聞き取り',d:'第3回 12/18',r:secInterview,st:()=>S.tsent.q?'sent':(S.T.interview.who?'done':'')},
  {g:'チームの作業（チームリーダーが入力・全員が見る）',id:'t_find',t:'見つける→つなぐ／AIだけの案',d:'第4・5回 12/25',r:secFind,st:()=>S.T.cell?'done':''},
@@ -218,9 +219,9 @@ function secPre(){const P=S.pre;return `<div class="grid2"><div class="box"><h3>
  <div class="grid3" style="margin-top:14px"><div class="box"><h3>4. 16Personalitiesのタイプ</h3>${tx('pre.p16','','例：ENFP（広報運動家）')}<p class="note">チーム編成のバランスにだけ使い、資料や記録には残しません</p></div>
  <div class="box"><h3>5. 業界・職種</h3>${tx('pre.ind','業界','')}${tx('pre.job','職種','')}</div>
  <div class="box"><h3>6. 九州大学ロバート・ファン／アントレプレナーシップ・センター（QREC）の「ニュービジネス・クリエーション（NBC）」（2026年10〜11月）</h3>${seg('pre.nbc',['受講した','受講していない'])}<p class="note">集計を分けるためだけに使います</p></div></div>
- <div class="box soft" style="margin-top:14px"><h3>提出にあたって（同意したものとみなします）</h3><p class="note" style="margin:0">この事前課題を提出したことをもって、次の2点に同意したものとみなします。① 第3回の聞き取りと、その後の講義で知った依頼主の社内の情報を、講義の外で話したり書いたりしない。SNSや生成AIのサービスに入力しない。② 事前課題の判定を、名前を外した集計値として講義の方法の改善に使う（②を望まない人は下で選んでください。成績には影響しません）。</p>${seg('pre.c2x',['集計に使わないでほしい'])}</div>
+ <div class="box soft" style="margin-top:14px"><h3>提出にあたって（同意したものとみなします）</h3><p class="note" style="margin:0">この事前課題を提出したことをもって、次の2点に同意したものとみなします。① 第3回の聞き取りと、その後の講義で知った依頼主の社内の情報を、講義の外で話したり書いたりしない。SNSや生成AIのサービスに入力しない。② 事前課題の判定を、名前を外した集計値として講義の方法の改善に使う（成績には使いません）。</p></div>
  <div class="bar"><button class="btn" data-act="sub-pre">事前課題を提出</button>${S.sent.pre?`<span class="note">提出済み ${fmt(S.sent.pre)}（何度でも出し直せます。最後のものが使われます）</span>`:''}</div>`;}
-const HW={closed:{name:'制度の名称',who:'① 制度の対象者',aim:'② 制度の目的',proc:'③ 制度のプロセス',ok:'④ 制度の成功点',ng:'⑤ 制度の課題'},oi:{name:'制度名',aim:'① オープンイノベーションの目的',who:'② 対象者（イノベーションの相手）',ok:'③ 目的に対してできていること',ng:'④ 目的に対してできていないこと'},jr:{v:'① 経営トップのコミットメント（ビジョン）',o:'② 組織メカニズム（組織）',s:'③ イノベーションプロセスの構築（制度）',x:'④ その他（気づき・疑問）'},refl:{a:'① 講義にて学んだこと',b:'② 本郷さんへのメッセージ',c:'あわせて：社外の反応と社内の決定、どちらで案が変わったか（1行）'}};
+const HW={closed:{name:'制度の名称',who:'① 制度の対象者',aim:'② 制度の目的',proc:'③ 制度のプロセス',ok:'④ 制度の成功点',ng:'⑤ 制度の課題'},oi:{name:'制度名',aim:'① オープンイノベーションの目的',who:'② 対象者（イノベーションの相手）',ok:'③ 目的に対してできていること',ng:'④ 目的に対してできていないこと'},jr:{v:'① 経営トップのコミットメント（ビジョン）',o:'② 組織メカニズム（組織）',s:'③ イノベーションプロセスの構築（制度）',x:'④ その他（気づき・疑問）'},refl:{a:'① 講義にて学んだこと',b:'② 本郷さんへのメッセージ'},post:{q1:'問1 聞き取りの結果、最初の仮説はどうなったか（前提そのものが外れた／一部が違った・想定外の事実が出た／ほぼ仮説どおり）と、その場面',q2:'問2 事前課題の7つの力で、判定に迷った力と理由（例：A2・知識が足りない）',q3:'問3 AIだけの案と最後の案の違いは、どこから生まれたか（聞き取り／チームの議論／作り直し／依頼主の判定／組む相手。複数可）と1行',q4:'問4 社外の反応と社内の決定、どちらで案が変わったか。社内で通す道について、講義の前と後で変わった考え',q5:'問5 この進め方（見つける→つなぐ→確かめる→作り直す→組む・形にする）は自分の仕事に役立つか（1〜7の数字）と、その理由',q6:'問6 講義の進め方・ワークベンチ・資料で、直してほしいこと'}};
 function secInno(){const b='hw.inno.';return `<p class="note">選んだ依頼主（JR九州・西鉄のどちらか）の1990年以降のグループの事業を、7つのマスに整理する（JR九州は国鉄民営化まで遡らない）。分からないマスは空けたままでよい。</p>
  <label class="f">依頼主</label>${seg(b+'company',['JR九州','西鉄'])}
  <div style="display:grid;grid-template-columns:120px repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;align-items:stretch">
@@ -235,7 +236,7 @@ function secRev(){if(!S.hw.rev)S.hw.rev={};const V=['新規性','優位性','有
  ${[1,2,3,4,5,6,7,8].map(i=>`<tr><td class="c"><b>${i}</b></td><td>${seg('hw.rev.g'+i+'v',V)}<textarea data-p="hw.rev.g${i}" rows="2">${esc(S.hw.rev['g'+i]||'')}</textarea></td><td>${seg('hw.rev.f'+i+'v',V)}<textarea data-p="hw.rev.f${i}" rows="2">${esc(S.hw.rev['f'+i]||'')}</textarea></td><td><textarea data-p="hw.rev.w${i}" rows="3">${esc(S.hw.rev['w'+i]||'')}</textarea></td></tr>`).join('')}</table>
  <div class="bar"><button class="btn" data-act="sub-rev2">講評を提出</button>${S.sent.rev?`<span class="note">提出済み ${fmt(S.sent.rev)}（何度でも出し直せます）</span>`:''}</div>`;}
 function revData(){const r=S.hw.rev||{},d={};for(let i=1;i<=8;i++){const g=r['g'+i]||'',f=r['f'+i]||'',w=r['w'+i]||'';if(g||f||w)d['r'+i]=`良かった点（${r['g'+i+'v']||'—'}）：${g}／直すとよい点（${r['f'+i+'v']||'—'}）：${f}／一言：${w}`;}return d;}
-function secHw(k){const f=HW[k];return `${k==='jr'?'<p class="note">JR九州が国鉄民営化後に多角化によって上場に至った成功要因を、3つの視点で考察する（仮説でよい）。提出した内容は、事前にゲスト講師へ共有します。</p>':''}${k==='refl'?'<p class="note">本郷さんへの礼状に添えるもので、成績とは関係ありません。</p>':''}${k==='closed'||k==='oi'?'<p class="note">自社・所属先の制度をまとめる。自社に制度がない場合は書籍等から書く。</p>':''}${k==='oi'?`<label class="f">類型</label>${seg('hw.oi.type',['インバウンド型','アウトバウンド型','カップルド型'])}`:''}
+function secHw(k){const f=HW[k];return `${k==='jr'?'<p class="note">JR九州が国鉄民営化後に多角化によって上場に至った成功要因を、3つの視点で考察する（仮説でよい）。提出した内容は、事前にゲスト講師へ共有します。</p>':''}${k==='refl'?'<p class="note">本郷さんへの礼状に添えるもので、成績とは関係ありません。続けて「本講座の振り返り（6問）」も出してください。</p>':''}${k==='post'?'<p class="note">講義の改善に、名前を外して使います。成績とは関係ありません。</p>':''}${k==='closed'||k==='oi'?'<p class="note">自社・所属先の制度をまとめる。自社に制度がない場合は書籍等から書く。</p>':''}${k==='oi'?`<label class="f">類型</label>${seg('hw.oi.type',['インバウンド型','アウトバウンド型','カップルド型'])}`:''}
  <div class="${Object.keys(f).length>3?'grid2':'grid3'}">${Object.keys(f).map(x=>`<div class="box">${ta('hw.'+k+'.'+x,f[x],'',x==='name'?2:6)}</div>`).join('')}</div>
  <div class="bar"><button class="btn" data-act="sub-${k}">提出</button>${S.sent[k]?`<span class="note">提出済み ${fmt(S.sent[k])}</span>`:''}</div>`;}
 function bmcGrid(b){return `${tx(b+'name','事業名','')}
@@ -370,7 +371,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.cell){S.T.cell=d.cell.split(',').map(Number);save();const y=scrollY;render();scrollTo(0,y);return;}
  const a=d.act;if(!a)return;
  if(a==='whoami')whoami();else if(a==='pull')pullTeam();else if(a==='push')pushTeam('save');else if(a==='tsub')pushTeam(d.ph);else if(a==='upload')uploadFile();else if(a==='sendrec')sendRec();else if(a==='ppt')exportPpt();
- else if(a==='sub-pre'){S.pre.c1='同意する';S.pre.c2=S.pre.c2x==='集計に使わないでほしい'?'同意しない':'同意する';submitMe('pre',S.pre);}
+ else if(a==='sub-pre'){S.pre.c1='同意する';S.pre.c2='同意する';submitMe('pre',S.pre);}
  else if(a==='sub-rev2'){submitMe('rev',revData());}
  else if(a.startsWith('sub-')){const k=a.slice(4);submitMe(k,S.hw[k]);}
  else if(a==='copyai'){const t=aiPrompt();navigator.clipboard.writeText(t).then(()=>toast('コピーしました')).catch(()=>toast('コピーできません。文を選んでコピーしてください'));}
