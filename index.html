@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>コーポレート・アントレプレナーシップ特論（CE特論） ワークベンチ</title>
 <script src="config.js"></script>
+<script src="ep.js"></script>
 <style>
 :root{--ac:#750145;--ac-d:#5d0037;--ac-m:#ac668f;--ac-l:#f4e8ef;--ac-l2:#e3ccd9;--ink:#1f2328;--sub:#59636e;--line:#d8dde3;--soft:#f6f7f9;--ok:#1f7a4d;--warn:#a15c00;--fs:16px}
 html.big{--fs:18px}
@@ -86,7 +87,8 @@ fieldset[disabled] textarea,fieldset[disabled] input{background:var(--soft)}
 <script>
 "use strict";
 const CFG=window.CE_CONFIG||{endpoint:'',version:''};
-const KEY='ce2026_wb';
+const KEY=CFG.test?'ce2026_wb_test':'ce2026_wb';
+const SIDRE=/^\d[A-Z]{2}\d{5}[A-Z]$/;
 const COMP=['JR九州','西鉄'];
 const Q7=[
  {id:'A2',f:'ひと',k:'人が集まるか',q:'社員はどこから来ているか。頼まずに応募が来るか'},
@@ -135,8 +137,8 @@ function seg(p,opts){const v=get(p);return `<div class="seg">${opts.map(o=>`<but
 /* ---------- 通信 ---------- */
 function nsid(s){return String(s||'').normalize('NFKC').replace(/\s/g,'').toUpperCase();}
 function fixMe(o){if(S.me.sid){S.me.sid=nsid(S.me.sid);}if(o&&o.sid)o.sid=nsid(o.sid);if(o&&o.name)o.name=String(o.name).normalize('NFKC').trim();return o;}
-async function post(body){fixMe(body);if(!CFG.endpoint)throw new Error('受け口がまだ設定されていません（講師に連絡）');let r;try{r=await fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});}catch(e){throw new Error('送れませんでした。通信を確かめて、送り直してください（入力はこの端末に残っています）');}let j;try{j=await r.json();}catch(e){throw new Error('混んでいます。1分後に送り直してください（入力はこの端末に残っています）');}if(!j.ok){const er=new Error(j.err||'送れませんでした');er.code=j.err;er.at=j.at;throw er;}return j;}
-async function fetchGet(q){fixMe(q);if(!CFG.endpoint)throw new Error('受け口がまだ設定されていません（講師に連絡）');let j;try{const r=await fetch(CFG.endpoint+'?'+new URLSearchParams(q));j=await r.json();}catch(e){throw new Error('読めませんでした。通信を確かめて、もう一度押してください');}if(!j.ok)throw new Error(j.err||'読めませんでした');return j;}
+async function post(body){fixMe(body);const op=body.op||'?';if(!CFG.endpoint)throw new Error('受け口がまだ設定されていません（講師に連絡）');let r;try{r=await fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});}catch(e){throw new Error(`受け口に届きませんでした（E-NET・${op}）。通信を確かめて送り直してください。続くときは講師に「E-NET ${op}」と伝えてください（入力はこの端末に残っています）`);}let j;try{j=await r.json();}catch(e){throw new Error(`受け口の答えが読めませんでした（E-JSON・${op}・${r.status}）。1分後に送り直してください。続くときは講師に「E-JSON ${op}」と伝えてください（入力はこの端末に残っています）`);}if(!j.ok){const er=new Error((j.err||'送れませんでした')+`（受け口の答え・${op}）`);er.code=j.err;er.at=j.at;throw er;}return j;}
+async function fetchGet(q){fixMe(q);const op=q.op||'?';if(!CFG.endpoint)throw new Error('受け口がまだ設定されていません（講師に連絡）');let r;try{r=await fetch(CFG.endpoint+'?'+new URLSearchParams(q));}catch(e){throw new Error(`受け口に届きませんでした（E-NET・${op}）。通信を確かめて、もう一度押してください。続くときは講師に「E-NET ${op}」と伝えてください`);}let j;try{j=await r.json();}catch(e){throw new Error(`受け口の答えが読めませんでした（E-JSON・${op}・${r.status}）。続くときは講師に「E-JSON ${op}」と伝えてください`);}if(!j.ok)throw new Error((j.err||'読めませんでした')+`（受け口の答え・${op}）`);return j;}
 async function whoami(){if(!S.me.sid&&!S.me.name){toast('はじめに学籍番号か氏名を入れてください');return;}try{const j=await fetchGet({op:'me',stid:nsid(S.me.sid||''),name:S.me.name||''});S.mine=j.me;if(j.me){if(!S.me.sid&&j.me.sid&&!/^N:/.test(j.me.sid))S.me.sid=j.me.sid;if(!S.me.name&&j.me.name)S.me.name=j.me.name;}save();render();toast(j.me?`チーム${j.me.team}（${j.me.company}）・${j.me.role}`:'まだチームに登録されていません（12/18の編成のあと）');}catch(e){toast(e.message);}}
 async function pullTeam(){if(!S.mine){await whoami();if(!S.mine)return;}try{const j=await fetchGet({op:'team',team:S.mine.team,tkey:S.mine.tkey});
  const newer=j.team&&(!S.teamAt||new Date(j.team.at).getTime()>new Date(S.teamAt).getTime()+1000);
@@ -151,7 +153,7 @@ function subBtn(ph,label){return isRec()?`<div class="bar"><button class="btn" d
 async function uploadFile(){const f=$('pptIn').files[0];if(!f){toast('ファイルを選んでください');return;}if(f.size>20*1024*1024){toast('20MBまでです。画像を圧縮してください');return;}if(!S.mine){await whoami();if(!S.mine)return;}toast('送っています…');
  const b64=await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ng;r.readAsDataURL(f);});
  try{const j=await post({op:'file',sid:S.me.sid,name:S.me.name,team:S.mine.team,fname:f.name,mime:f.type||'application/octet-stream',b64});S.tsent.file=j.at;S.tsent.fileName=f.name;save();render();toast('ファイルを提出しました');}catch(e){toast(e.message);}}
-async function submitMe(kind,data){if(!S.me.sid&&!S.me.name){toast('はじめに学籍番号か氏名を入れてください');go('me_profile');return;}
+async function submitMe(kind,data){if(!S.me.sid||!String(S.me.name||'').trim()){toast('「はじめに」で学籍番号と氏名の両方を入れてから提出してください');go('me_profile');return;}if(!SIDRE.test(nsid(S.me.sid))&&!confirm('学籍番号の形がいつもと違うようです（例：2EC26XXXXX、半角）。このまま提出しますか？')){go('me_profile');return;}
  try{const j=await post({op:'submit',sid:S.me.sid,name:S.me.name,kind,data});S.sent[kind]=j.at;save();render();toast(`提出しました（${fmt(j.at)}）。直したら何度でも出し直せます`);}catch(e){toast(e.message);}}
 async function sendRec(){const d=S.draft;if(!d.who||!d.rx){toast('相手の種類と反応を選んでください');return;}if(!S.mine){await whoami();if(!S.mine)return;}
  const rid=(S.me.sid||S.me.name)+'-'+Date.now();const data=Object.assign({},d,{by:S.me.name});
@@ -212,7 +214,7 @@ function render(){document.documentElement.classList.toggle('big',!!S.big);
  ${team&&S.mine&&!isRec()&&sec.id!=='t_team'?`<div class="ro">入力と提出はチームリーダー（チームで1人）だけです。あなたの画面は「チームの最新を読む」で更新されます。聞き取りは左の「聞き取りを送る」から。</div>`:''}
  <fieldset ${team&&(!isRec()&&sec.id!=='t_team')?'disabled':''}>${sec.r()}</fieldset></main></div>`;}
 
-function secProfile(){return `<div class="grid2"><div class="box"><p class="note" style="margin:0 0 6px">学籍番号か氏名の<b>どちらか</b>で入れます（両方でもよい）。チームが決まったあと「自分のチームを確かめる」を押すと、もう一方が自動で入ります。</p>${tx('me.sid','学籍番号（Moodleの部署の欄と同じ。半角）','例：2EC26XXXX')}${tx('me.name','氏名（フルネーム。Moodleの名簿と同じ字で）','')}
+function secProfile(){return `<div class="grid2"><div class="box"><p class="note" style="margin:0 0 6px">学籍番号と氏名の<b>両方</b>を入れてください（提出に両方が要ります）。</p>${tx('me.sid','学籍番号（Moodleの部署の欄と同じ。半角）','例：2EC26XXXX')}${S.me.sid&&!SIDRE.test(nsid(S.me.sid))?'<p class="warn" style="margin:2px 0 6px">学籍番号の形がいつもと違うようです。Moodleの部署の欄と見比べてください</p>':''}${tx('me.name','氏名（フルネーム。Moodleの名簿と同じ字で）','')}${!S.me.sid||!String(S.me.name||'').trim()?'<p class="warn" style="margin:2px 0 6px">学籍番号と氏名の両方が入っていません</p>':''}
  <div class="bar"><button class="btn g" data-act="whoami">自分のチームを確かめる（12/18以降）</button></div></div>
  <div class="box soft"><h3>このワークベンチで</h3><ul class="note" style="margin:0;padding-left:18px"><li>課題の提出はここだけで済みます（Moodleへの提出は不要）</li><li>入力はこの端末に自動で保存。「提出」で講師に届きます</li><li>12/18以降：チームの作業はチームリーダーが入力し、全員が「チームの最新を読む」で見ます</li><li>年末年始の聞き取りは、聞いた人がスマホから1件ずつ送ります（左の「聞き取りを送る」。スマホ用の画面：このURLの末尾に <b>#k</b>）</li><li>上の 1〜7 は依頼主の7つの条件。入力から自動でそろい具合を示します</li></ul></div></div>
  <div class="box" style="margin-top:14px"><h3>記録の扱い</h3><p class="note" style="margin:0">提出は講師が管理し、成績確定（2月末）の後に消して、名前のない集計値だけを残します。依頼主の情報は講義の外で話さない・書かない、SNSや生成AIのサービスに入力しないでください。</p></div>`;}
