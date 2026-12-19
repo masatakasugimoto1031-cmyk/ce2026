@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>CE特論 受け口の点検</title>
+<script src="config.js"></script>
+<style>
+body{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;margin:20px;color:#1f2328;line-height:1.5}
+h1{font-size:1.3em;margin:0 0 6px}.note{color:#59636e;font-size:.9em}
+button{border:0;background:#750145;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}
+button.g{background:#fff;color:#5d0037;border:1px solid #750145}
+input{border:1px solid #d8dde3;border-radius:8px;padding:6px 9px;width:260px}
+table{border-collapse:collapse;width:100%;margin-top:12px;font-size:.92em}td,th{border:1px solid #d8dde3;padding:4px 7px;text-align:left;vertical-align:top}th{background:#f6f7f9}
+.ok{color:#1f7a4d;font-weight:700}.ng{color:#b00020;font-weight:700}#sum{font-size:1.15em;font-weight:700;margin-top:10px}
+</style></head><body>
+<h1>CE特論 受け口の点検</h1>
+<p class="note">本番の点検は読み取りだけ（行は増えません）。試験用の点検は、試験用の受け口に書き込みまで通します（本番には書きません）。受講生の名前・学籍番号は使いません。</p>
+<div><button id="prod">本番の疎通（読み取りだけ・約1分）</button></div>
+<div style="margin-top:8px"><input type="password" id="tpw" placeholder="試験用の受け口の管理パスワード"> <button id="test" class="g">試験用で全経路を通す（書き込みあり）</button></div>
+<div id="sum"></div>
+<table id="tb"><tr><th>#</th><th>経路</th><th>期待</th><th>結果</th><th>秒</th></tr></table>
+<script>
+"use strict";
+const C=window.CE_CONFIG||{};const tb=document.getElementById('tb');let N=0,NG=0;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function row(name,expect,ok,res,t){N++;if(!ok)NG++;const tr=document.createElement('tr');tr.innerHTML=`<td>${N}</td><td>${esc(name)}</td><td>${esc(expect)}</td><td class="${ok?'ok':'ng'}">${ok?'✓ ':'✗ '}${esc(res)}</td><td>${t}</td>`;tb.appendChild(tr);}
+async function call(ep,q,body){const t0=performance.now();let out;try{const r=body?await fetch(ep,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}):await fetch(ep+'?'+new URLSearchParams(q),{credentials:'omit'});const tx=await r.text();try{out=JSON.parse(tx);}catch(e){out={_e:'E-JSON '+r.status+' '+tx.slice(0,60)};}}catch(e){out={_e:'E-NET（受け口に届かない）'};}out._t=((performance.now()-t0)/1000).toFixed(1);return out;}
+async function chk(ep,name,expect,q,body,pred){const j=await call(ep,q,body);const ok=!j._e&&pred(j);row(name,expect,ok,j._e||(j.ok?'ok '+JSON.stringify(j).slice(0,90):'err '+j.err),j._t);return j;}
+function reset(){tb.querySelectorAll('tr:not(:first-child)').forEach(x=>x.remove());N=0;NG=0;document.getElementById('sum').textContent='点検中…';}
+function done(label){document.getElementById('sum').innerHTML=NG?`<span class="ng">${label}：${N}件中 ${NG}件 ✗ — 講義の前に直す</span>`:`<span class="ok">${label}：${N}件すべて ✓（${new Date().toLocaleString('ja-JP')}）</span>`;}
+// GETで使う引数名（新しい引数を足したら、ここにも足す）
+const PARAMS=['stid','name','team','tkey','jkey','admin'];
+async function readChecks(ep){
+  await chk(ep,'GET ping','ok',{op:'ping'},null,j=>j.ok);
+  for(const p of PARAMS)await chk(ep,'GET ping＋引数 '+p,'受け口に届く',{op:'ping',[p]:'X1'},null,j=>j.ok);
+  await chk(ep,'GET me（未登録の番号）','me=null',{op:'me',stid:'ZZ00000Z',name:''},null,j=>j.ok&&j.me===null);
+  await chk(ep,'GET team（違う合言葉）','「合言葉が違います」',{op:'team',team:'A',tkey:'wrong'},null,j=>!j.ok&&/合言葉/.test(j.err||''));
+  await chk(ep,'GET judgeinfo（違うリンク）','「判定のリンクが違います」',{op:'judgeinfo',jkey:'wrong'},null,j=>!j.ok&&/判定のリンク/.test(j.err||''));
+  await chk(ep,'GET all（違うパスワード）','「管理パスワードが違います」',{op:'all',admin:'wrong'},null,j=>!j.ok&&/管理パスワード/.test(j.err||''));
+}
+document.getElementById('prod').onclick=async()=>{reset();if(!C.endpoint){row('設定','config.js に本番の受け口',false,'なし','-');return done('本番');}await readChecks(C.endpoint);done('本番の疎通');};
+document.getElementById('test').onclick=async()=>{reset();const ep=C.testEndpoint;const pw=document.getElementById('tpw').value;
+  if(!ep||ep===C.endpoint){row('設定','config.js に試験用の受け口（本番と別のURL）',false,ep?'本番と同じURL':'なし','-');return done('試験用');}
+  if(!pw){row('設定','試験用の管理パスワード',false,'未入力','-');return done('試験用');}
+  await readChecks(ep);
+  const tk='T'+Math.random().toString(36).slice(2,6).toUpperCase(),jk='JTEST'+Math.random().toString(36).slice(2,8);
+  const A={members:{'TT00001A':{name:'試験 一郎',team:'T',role:'チームリーダー'},'TT00002B':{name:'試験 二郎',team:'T',role:'メンバー'}},teams:{T:{company:'JR九州',key:tk,members:['TT00001A','TT00002B']}},judges:{[jk]:{company:'JR九州'}}};
+  await chk(ep,'POST assign（試験の編成）','ok',null,{op:'assign',admin:pw,assign:A},j=>j.ok);
+  await chk(ep,'GET me（学籍番号だけ）','チームT・リーダー',{op:'me',stid:'TT00001A',name:''},null,j=>j.ok&&j.me&&j.me.team==='T'&&j.me.role==='チームリーダー');
+  await chk(ep,'GET me（氏名だけ）','チームT・メンバー',{op:'me',stid:'',name:'試験 二郎'},null,j=>j.ok&&j.me&&j.me.team==='T');
+  await chk(ep,'GET me（番号と別人の氏名）','me=null',{op:'me',stid:'TT00001A',name:'試験 二郎'},null,j=>j.ok&&j.me===null);
+  await chk(ep,'POST submit（個人の提出）','ok',null,{op:'submit',sid:'TT00002B',name:'試験 二郎',kind:'pre',data:{company:'JR九州',test:true}},j=>j.ok);
+  await chk(ep,'POST team（メンバーは断られる）','「チームリーダーとして登録されていません」',null,{op:'team',sid:'TT00002B',name:'試験 二郎',team:'T',phase:'save',baseAt:'',data:{}},j=>!j.ok&&/チームリーダー/.test(j.err||''));
+  const t0=await call(ep,{op:'team',team:'T',tkey:tk});const base=(t0.team&&t0.team.at)||'';
+  const p1=await chk(ep,'POST team（リーダーの提出）','ok',null,{op:'team',sid:'TT00001A',name:'試験 一郎',team:'T',phase:'hyp',baseAt:base,data:{hyp:{who:'試験'}}},j=>j.ok);
+  await chk(ep,'POST team（古い版で上書き）','conflict で断る',null,{op:'team',sid:'TT00001A',name:'試験 一郎',team:'T',phase:'hyp',baseAt:'2000-01-01T00:00:00Z',data:{}},j=>!j.ok&&j.err==='conflict');
+  await chk(ep,'POST team（最新の版で出し直し）','ok',null,{op:'team',sid:'TT00001A',name:'試験 一郎',team:'T',phase:'q',baseAt:p1.at||'',data:{interview:{q1:'試験の質問'}}},j=>j.ok);
+  await chk(ep,'GET team（正しい合言葉）','最新の提出が返る',{op:'team',team:'T',tkey:tk},null,j=>j.ok&&j.team&&j.team.phase==='q');
+  await chk(ep,'POST rec（聞き取りの記録）','ok',null,{op:'rec',team:'T',tkey:tk,sid:'TT00002B',rid:'TT00002B-'+Date.now(),data:{who:'本人',rx:'言った',test:true}},j=>j.ok);
+  await chk(ep,'POST file（発表ファイル・小さなPDF）','ok',null,{op:'file',sid:'TT00001A',name:'試験 一郎',team:'T',fname:'test.pdf',mime:'application/pdf',b64:btoa('%PDF-1.4\n%test\n')},j=>j.ok);
+  await chk(ep,'GET judgeinfo（正しいリンク）','チームTが見える',{op:'judgeinfo',jkey:jk},null,j=>j.ok&&JSON.stringify(j).indexOf('"T"')>=0);
+  await chk(ep,'POST judge（判定）','ok',null,{op:'judge',jkey:jk,team:'T',data:{kind:'judge',judge:'進める',why:'試験'}},j=>j.ok);
+  await chk(ep,'GET all（ボードの読み込み）','提出・チーム・記録・判定が入っている',{op:'all',admin:pw},null,j=>j.ok&&j.subs.length&&j.team.length&&j.recs.length&&j.judge.length);
+  done('試験用の全経路');};
+</script></body></html>
