@@ -115,7 +115,7 @@ function blankT(){return {interview:{q1:'',q2:'',who:'',where:'',res:'',conflict
 function blank(){return {ver:1,big:false,sec:'me_profile',me:{sid:'',name:''},
  pre:{company:'',purpose:'',purposeWhy:'',j:{},p16:'',ind:'',job:'',nbc:'',c1:false,c2:'',c2x:''},
  hw:{inno:{company:'',c1:'',c2:'',c3:'',c4:'',c5:'',c6:'',c7:''},closed:{name:'',who:'',aim:'',proc:'',ok:'',ng:''},bmc:{name:'',kp:'',ka:'',kr:'',vp:'',cr:'',ch:'',cs:'',cost:'',rev:''},oi:{type:'',name:'',aim:'',who:'',ok:'',ng:''},jr:{v:'',o:'',s:'',x:''},refl:{a:'',b:'',c:''},post:{q1:'',q2:'',q3:'',q4:'',q5:'',q6:''},rev:{}},
- sent:{},tsent:{},mine:null,T:blankT(),recs:[],teamAt:'',myRecs:[],draft:{who:'',rx:'',date:'',said:'',does:'',alt:'',star:'',note:'',fam:false}};}
+ sent:{},tsent:{},mine:null,T:blankT(),recs:[],teamAt:'',touched:{},Tprev:null,bkAt:'',myRecs:[],draft:{who:'',rx:'',date:'',said:'',does:'',alt:'',star:'',note:'',fam:false}};}
 let S=load();
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.ver===1)return mg(blank(),x);}catch(e){}return blank();}
 function mg(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))mg(a[k],b[k]);else a[k]=b[k];}return a;}
@@ -125,7 +125,15 @@ addEventListener('pagehide',flush);document.addEventListener('visibilitychange',
 const $=id=>document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function get(p){return p.split('.').reduce((o,k)=>o==null?o:o[k],S);}
-function set(p,v){const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++){if(o[ks[i]]==null)o[ks[i]]={};o=o[ks[i]];}o[ks[ks.length-1]]=v;save();}
+function set(p,v){const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++){if(o[ks[i]]==null)o[ks[i]]={};o=o[ks[i]];}o[ks[ks.length-1]]=v;if(p.startsWith('T.'))touch(p.slice(2));save();}
+function touch(p){if(!S.touched)S.touched={};S.touched[p]=1;S.dirty=true;}
+function clone(x){return x==null?x:JSON.parse(JSON.stringify(x));}
+function getP(o,p){return p.split('.').reduce((a,k)=>a==null?a:a[k],o);}
+function setP(o,p,v){const ks=p.split('.');let a=o;for(let i=0;i<ks.length-1;i++){if(a[ks[i]]==null||typeof a[ks[i]]!=='object')a[ks[i]]=/^\d+$/.test(ks[i+1])?[]:{};a=a[ks[i]];}a[ks[ks.length-1]]=v;}
+function leaves(o,pre,out){out=out||[];if(o&&typeof o==='object'){const ks=Object.keys(o);if(!ks.length&&pre)out.push(pre);ks.forEach(k=>leaves(o[k],pre?pre+'.'+k:k,out));}else if(pre)out.push(pre);return out;}
+/* 受け口の最新に、手元で書いてまだ共有していない欄を重ねる（手元の欄が勝つ）。消さない */
+function mergeTeam(srv,loc,tch){const T=mg(blankT(),clone(srv||{}));let kept=0;Object.keys(tch||{}).sort().forEach(p=>{const lv=getP(loc,p);if(JSON.stringify(lv)!==JSON.stringify(getP(T,p))){setP(T,p,clone(lv));kept++;}});return {T,kept};}
+function diffPaths(a,b){const s=new Set([...leaves(a,''),...leaves(b,'')]);return [...s].filter(p=>JSON.stringify(getP(a,p))!==JSON.stringify(getP(b,p)));}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600);}
 function fmt(d){if(!d)return '';const x=new Date(d);return isNaN(x)?String(d):`${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;}
 
@@ -139,16 +147,18 @@ function nsid(s){return String(s||'').normalize('NFKC').replace(/\s/g,'').toUppe
 function fixMe(o){if(S.me.sid){S.me.sid=nsid(S.me.sid);}if(o&&o.sid)o.sid=nsid(o.sid);if(o&&o.name)o.name=String(o.name).normalize('NFKC').trim();return o;}
 async function post(body){fixMe(body);const op=body.op||'?';if(!CFG.endpoint)throw new Error('受け口がまだ設定されていません（講師に連絡）');let r;try{r=await fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});}catch(e){throw new Error(`受け口に届きませんでした（E-NET・${op}）。通信を確かめて送り直してください。続くときは講師に「E-NET ${op}」と伝えてください（入力はこの端末に残っています）`);}let j;try{j=await r.json();}catch(e){throw new Error(`受け口の答えが読めませんでした（E-JSON・${op}・${r.status}）。1分後に送り直してください。続くときは講師に「E-JSON ${op}」と伝えてください（入力はこの端末に残っています）`);}if(!j.ok){const er=new Error((j.err||'送れませんでした')+`（受け口の答え・${op}）`);er.code=j.err;er.at=j.at;throw er;}return j;}
 async function fetchGet(q){fixMe(q);const op=q.op||'?';if(!CFG.endpoint)throw new Error('受け口がまだ設定されていません（講師に連絡）');let r;try{r=await fetch(CFG.endpoint+'?'+new URLSearchParams(q));}catch(e){throw new Error(`受け口に届きませんでした（E-NET・${op}）。通信を確かめて、もう一度押してください。続くときは講師に「E-NET ${op}」と伝えてください`);}let j;try{j=await r.json();}catch(e){throw new Error(`受け口の答えが読めませんでした（E-JSON・${op}・${r.status}）。続くときは講師に「E-JSON ${op}」と伝えてください`);}if(!j.ok)throw new Error((j.err||'読めませんでした')+`（受け口の答え・${op}）`);return j;}
-async function whoami(){if(!S.me.sid&&!S.me.name){toast('はじめに学籍番号か氏名を入れてください');return;}try{const j=await fetchGet({op:'me',stid:nsid(S.me.sid||''),name:S.me.name||''});S.mine=j.me;if(j.me){if(!S.me.sid&&j.me.sid&&!/^N:/.test(j.me.sid))S.me.sid=j.me.sid;if(!S.me.name&&j.me.name)S.me.name=j.me.name;}save();render();toast(j.me?`チーム${j.me.team}（${j.me.company}）・${j.me.role}`:'まだチームに登録されていません（12/18の編成のあと）');}catch(e){toast(e.message);}}
-async function pullTeam(){if(!S.mine){await whoami();if(!S.mine)return;}try{const j=await fetchGet({op:'team',team:S.mine.team,tkey:S.mine.tkey});
- const newer=j.team&&(!S.teamAt||new Date(j.team.at).getTime()>new Date(S.teamAt).getTime()+1000);
- if(newer&&(!isRec()||!S.dirty||confirm('ほかの端末で、もっと新しいチームの提出があります。それを読み込みますか？（この端末でまだ送っていない入力は消えます）'))){S.T=mg(blankT(),j.team.data);S.teamAt=j.team.at;S.dirty=false;}
- S.recs=dedupe(j.recs||[]);save();render();toast('チームの最新を読みました');}catch(e){toast(e.message);}}
+async function whoami(opt){opt=opt||{};if(!S.me.sid&&!S.me.name){if(!opt.quiet)toast('はじめに学籍番号か氏名を入れてください');return false;}const prev=S.mine?S.mine.team+'|'+S.mine.role:'';try{const j=await fetchGet({op:'me',stid:nsid(S.me.sid||''),name:S.me.name||''});S.mine=j.me;if(j.me){if(!S.me.sid&&j.me.sid&&!/^N:/.test(j.me.sid))S.me.sid=j.me.sid;if(!S.me.name&&j.me.name)S.me.name=j.me.name;}save();render();const now=S.mine?S.mine.team+'|'+S.mine.role:'';if(!opt.quiet)toast(j.me?`チーム${j.me.team}（${j.me.company}）・${j.me.role}`:'まだチームに登録されていません（12/18の編成のあと）');else if(prev&&now!==prev)toast(j.me?`登録が変わりました：チーム${j.me.team}・${j.me.role}`:'チームの登録がなくなりました。講師に確かめてください');return true;}catch(e){if(!opt.quiet)toast(e.message);return false;}}
+async function pullTeam(opt){opt=opt||{};if(!S.mine){await whoami(opt);if(!S.mine)return false;}try{const j=await fetchGet({op:'team',team:S.mine.team,tkey:S.mine.tkey});
+ const newer=j.team&&(!S.teamAt||new Date(j.team.at).getTime()>new Date(S.teamAt).getTime()+1000);let kept=0;
+ if(newer){const before=clone(S.T);let tch=isRec()?(S.touched||{}):{};if(isRec()&&S.dirty&&!Object.keys(tch).length){tch={};leaves(S.T,'').forEach(p=>{const v=getP(S.T,p);if(v!==''&&v!=null&&v!==false)tch[p]=1;});}const r=mergeTeam(j.team.data,S.T,tch);if(JSON.stringify(before)!==JSON.stringify(r.T))S.Tprev={at:new Date().toISOString(),T:before};S.T=r.T;S.teamAt=j.team.at;kept=r.kept;if(!kept){S.touched={};S.dirty=false;}else{S.touched=Object.assign({},S.touched||{},tch);S.dirty=true;}}
+ S.recs=dedupe(j.recs||[]);save();render();if(kept)toast(`チームの最新を読みました。まだ共有していないあなたの入力（${kept}か所）は残しています`);else if(!opt.quiet)toast('チームの最新を読みました');return true;}catch(e){if(!opt.quiet)toast(e.message);return false;}}
+function undoPull(){if(!S.Tprev)return;const cur=clone(S.T);const back=mg(blankT(),clone(S.Tprev.T));diffPaths(cur,back).forEach(p=>touch(p));S.Tprev={at:new Date().toISOString(),T:cur};S.T=back;save();render();toast(isRec()?'読み込む前の入力に戻しました。「メンバーに共有」を押すとメンバーに届きます':'読み込む前の表示に戻しました');}
+let lastSync=0;async function autoSync(){if(!S.me.sid&&!S.me.name)return;lastSync=Date.now();const ok=await whoami({quiet:true});if(ok&&S.mine)await pullTeam({quiet:true});}
 function dedupe(rs){const m={};rs.forEach(r=>{m[r.rid||Math.random()]=r;});return Object.values(m);}
 const TPH={q:'担当者への質問（12/18）',hyp:'仮説シート（1/7）',bmc:'ビジネスモデルキャンバス（1/28）',final:'最終の提出（2/4）',save:'共有'};
-async function pushTeam(ph){ph=ph||'save';if(!isRec()){toast('チームの画面への入力と提出はチームリーダーだけができます');return;}if(!S.mine){await whoami();if(!S.mine)return;}const T=S.T;const data=JSON.parse(JSON.stringify(T));data.title=T.shape.title;data.summary=T.shape.concl;
+async function pushTeam(ph,retried){ph=ph||'save';if(!isRec()){toast('チームの画面への入力と提出はチームリーダーだけができます');return;}if(!S.mine){await whoami();if(!S.mine)return;}const T=S.T;const data=JSON.parse(JSON.stringify(T));data.title=T.shape.title;data.summary=T.shape.concl;
  const len=JSON.stringify(data).length;if(len>48000){toast(`中身が長すぎて送れません（${len}字／上限約48,000字）。AIの答えなど長い欄を短くしてください`);return;}if(len>40000)toast(`中身が長くなっています（${len}字）。上限は約48,000字です`);
- try{const j=await post({op:'team',sid:S.me.sid,name:S.me.name,team:S.mine.team,phase:ph,baseAt:S.teamAt||'',data});S.teamAt=j.at;S.dirty=false;if(ph!=='save')S.tsent[ph]=j.at;save();render();toast(ph==='save'?'メンバーに共有しました':TPH[ph]+'を提出しました（メンバーにも共有されます）');}catch(e){if(e.code==='conflict'){toast('ほかの端末で新しい提出があります。「チームの最新を読む」を押してから、直して送ってください');}else toast(e.message);}}
+ try{const j=await post({op:'team',sid:S.me.sid,name:S.me.name,team:S.mine.team,phase:ph,baseAt:S.teamAt||'',data});S.teamAt=j.at;S.dirty=false;S.touched={};if(ph!=='save')S.tsent[ph]=j.at;save();render();toast((retried?'ほかの端末の新しい内容を取り込み、あなたが書いた欄を残して':'')+(ph==='save'?'メンバーに共有しました':TPH[ph]+'を提出しました（メンバーにも共有されます）'));}catch(e){if(e.code==='conflict'&&!retried){const ok=await pullTeam({quiet:true});if(ok){toast('ほかの端末の新しい内容を取り込み、あなたが書いた欄を残して送り直しています…');return pushTeam(ph,true);}toast('ほかの端末で新しい提出がありますが、読み込めませんでした。通信を確かめてもう一度押してください（入力はこの端末に残っています）');}else if(e.code==='conflict'){toast('もう一度ほかの端末で新しい提出がありました。少し待ってもう一度押してください（入力はこの端末に残っています）');}else toast(e.message);}}
 function subBtn(ph,label){return isRec()?`<div class="bar"><button class="btn" data-act="tsub" data-ph="${ph}">${label}</button>${S.tsent[ph]?`<span class="note">提出済み ${fmt(S.tsent[ph])}（出し直せます。最後のものが使われます）</span>`:''}</div>`:'';}
 async function uploadFile(){const f=$('pptIn').files[0];if(!f){toast('ファイルを選んでください');return;}if(f.size>20*1024*1024){toast('20MBまでです。画像を圧縮してください');return;}if(!S.mine){await whoami();if(!S.mine)return;}toast('送っています…');
  const b64=await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ng;r.readAsDataURL(f);});
@@ -212,7 +222,7 @@ function render(){document.documentElement.classList.toggle('big',!!S.big);
  <main><h1>${sec.t}<span class="rolebadge">${team?'チーム（チームリーダーが入力）':'ひとり（各自が入力）'}</span></h1><div class="meta">${sec.d?`締切・回：<b>${sec.d}</b>${dueTag(sec,sec.st())}　`:''}${team&&S.teamAt?`チームの最新：${fmt(S.teamAt)}　`:''}<span class="saved">入力はこの端末に自動で保存されます${S.savedAt?`（${S.savedAt}）`:''}。${sec.st()==='sent'?'<b>提出済み</b>（直したら出し直せます）':sec.st()==='done'?'<b>まだ提出していません</b>（下の「提出」で講師に届きます）':''}</span></div>${sec.id==='me_profile'?todoBox():''}
  ${team&&!S.mine?`<div class="ro">12/18のチーム編成のあと使えます。<button class="btn g" data-act="whoami">自分のチームを確かめる</button></div>`:''}
  ${team&&S.mine&&!isRec()&&sec.id!=='t_team'?`<div class="ro">入力と提出はチームリーダー（チームで1人）だけです。あなたの画面は「チームの最新を読む」で更新されます。聞き取りは左の「聞き取りを送る」から。</div>`:''}
- <fieldset ${team&&(!isRec()&&sec.id!=='t_team')?'disabled':''}>${sec.r()}</fieldset></main></div>`;}
+ ${team&&S.Tprev&&isRec()?`<div class="ro">チームの最新を読み込みました（${fmt(S.Tprev.at)}）。読み込む前の入力が必要なら <button class="btn g" data-act="undopull">読み込む前の入力に戻す</button></div>`:''}${team&&isRec()&&S.dirty?`<div class="ro">まだメンバーに共有していない入力があります。書き終えたら「メンバーに共有」を押してください。</div>`:''}<fieldset ${team&&(!isRec()&&sec.id!=='t_team')?'disabled':''}>${sec.r()}</fieldset></main></div>`;}
 
 function secProfile(){return `<div class="grid2"><div class="box"><p class="note" style="margin:0 0 6px">学籍番号と氏名の<b>両方</b>を入れてください（提出に両方が要ります）。</p>${tx('me.sid','学籍番号（Moodleの部署の欄と同じ。半角）','例：2EC26XXXX')}${S.me.sid&&!SIDRE.test(nsid(S.me.sid))?'<p class="warn" style="margin:2px 0 6px">学籍番号の形がいつもと違うようです。Moodleの部署の欄と見比べてください</p>':''}${tx('me.name','氏名（フルネーム。Moodleの名簿と同じ字で）','')}${!S.me.sid||!String(S.me.name||'').trim()?'<p class="warn" style="margin:2px 0 6px">学籍番号と氏名の両方が入っていません</p>':''}
  <div class="bar"><button class="btn g" data-act="whoami">自分のチームを確かめる（12/18以降）</button></div></div>
@@ -270,7 +280,7 @@ function secTeam(){const m=S.mine;if(!m)return `<p class="note">12/18のチー�
  return `<div class="grid3"><div class="box"><h3>チーム</h3><div style="font-size:2em;font-weight:800;color:var(--ac)">${esc(m.team)}</div><p class="note">依頼主：${esc(m.company)}</p></div>
  <div class="box"><h3>メンバー</h3>${(m.members||[]).map(n=>`<div>${esc(n)}</div>`).join('')}<p class="note">あなたの役割：<b>${esc(m.role)}</b></p></div>
  <div class="box"><h3>チームの合言葉</h3><div style="font-size:1.4em;font-weight:800;letter-spacing:.1em">${esc(m.tkey)}</div><p class="note">聞き取りを送るとき・チームの最新を読むときに使います（自動で入ります）。チームの外に教えないでください。</p></div></div>
- <p class="note">チームリーダーは12/18にチームで決めます。決まったら講師がボードで登録を直すので、全員「登録を読み直す」を押してください。</p><div class="bar"><button class="btn g" data-act="whoami">登録を読み直す</button><button class="btn g" data-act="pull">チームの最新を読む</button></div>`;}
+ <p class="note">チームリーダーは12/18にチームで決めます。講師がボードで登録を直すと、ワークベンチを開いたとき（画面に戻ったとき）に自動で読み直します。すぐ確かめたいときは「登録を読み直す」を押してください。「チームの最新を読む」を押しても、まだ共有していないあなたの入力は消えません。</p><div class="bar"><button class="btn g" data-act="whoami">登録を読み直す</button><button class="btn g" data-act="pull">チームの最新を読む</button></div>`;}
 function secInterview(){const p='T.interview.';return `<div class="grid2"><div class="box"><h3>担当者への質問（12/18の講義中にチームで1〜2問）</h3>${ta(p+'q1','質問1','公開情報で分かることは聞かない',2)}${ta(p+'q2','質問2','',2)}<p class="note">チーム編成のあと、聞き取りの前にチームで決めて入力し、下のボタンで講師に送ります（講師が担当者に見せます）。答えられないことは答えなくてよい、と最初に伝えます。</p>${subBtn('q','質問を講師に送る（12/18 講義中）')}</div>
  <div class="box soft"><h3>進め方（21:00〜21:40、各社20分）</h3><p class="note" style="margin:0">冒頭5分：担当者から「新規事業が社内でどう進み、どこで決まるか」。残りの時間：その会社を選んだチームから、チームの順に質問する。聞いた内容は守秘（事前課題の提出で同意したものとみなす）。</p></div></div>
  <h3 style="margin:16px 0 6px">聞いたこと（相手の言葉のまま）</h3><div class="grid2"><div class="box">${ta(p+'qa','7つの力の「？」への答え','',4)}</div><div class="box">${ta(p+'who','最初の一歩を誰が決めるか','',2)}${ta(p+'where','どの場で通すか','',2)}</div>
@@ -377,29 +387,36 @@ function mobile(){return `<div class="mob"><h1>聞き取りを送る（1件ず�
 
 /* ---------- 操作 ---------- */
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.p){set(t.dataset.p,t.value);if(t.dataset.p.startsWith('T.'))S.dirty=true;}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.p&&t.dataset.p.startsWith('T.bmd.players')){const y=scrollY;render();scrollTo(0,y);}if(t.dataset.p&&t.tagName==='SELECT'){set(t.dataset.p,t.value);}if(t.dataset.chk){set(t.dataset.chk,t.checked);}if(t.dataset.ex!=null){if(t.checked)delete S.T.excl[t.dataset.ex];else S.T.excl[t.dataset.ex]=true;save();render();}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.p&&t.dataset.p.startsWith('T.bmd.players')){const y=scrollY;render();scrollTo(0,y);}if(t.dataset.p&&t.tagName==='SELECT'){set(t.dataset.p,t.value);}if(t.dataset.chk){set(t.dataset.chk,t.checked);}if(t.dataset.ex!=null){if(t.checked)delete S.T.excl[t.dataset.ex];else S.T.excl[t.dataset.ex]=true;touch('excl.'+t.dataset.ex);save();render();}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go){go(d.go);return;}
  if(d.seg){const cur=get(d.seg);set(d.seg,cur===d.v?'':d.v);const y=scrollY;render();scrollTo(0,y);return;}
- if(d.cell){S.T.cell=d.cell.split(',').map(Number);save();const y=scrollY;render();scrollTo(0,y);return;}
+ if(d.cell){S.T.cell=d.cell.split(',').map(Number);touch('cell');save();const y=scrollY;render();scrollTo(0,y);return;}
  const a=d.act;if(!a)return;
  if(a==='whoami')whoami();else if(a==='pull')pullTeam();else if(a==='push')pushTeam('save');else if(a==='tsub')pushTeam(d.ph);else if(a==='upload')uploadFile();else if(a==='sendrec')sendRec();else if(a==='ppt')exportPpt();
  else if(a==='sub-pre'){S.pre.c1='同意する';S.pre.c2='同意する';submitMe('pre',S.pre);}
  else if(a==='sub-rev2'){submitMe('rev',revData());}
  else if(a.startsWith('sub-')){const k=a.slice(4);submitMe(k,S.hw[k]);}
  else if(a==='copyai'){const t=aiPrompt();navigator.clipboard.writeText(t).then(()=>toast('コピーしました')).catch(()=>toast('コピーできません。文を選んでコピーしてください'));}
- else if(a==='addpartner'){S.T.partners.push({lack:'',from:'',stage:'',gain:'',burden:''});save();render();}
+ else if(a==='addpartner'){S.T.partners.push({lack:'',from:'',stage:'',gain:'',burden:''});touch('partners');save();render();}
  else if(a==='menu')menu();else if(a==='gloss')gloss();else if(a==='big'){S.big=!S.big;save();render();}
- else if(a==='backup'){const bl=new Blob([JSON.stringify({app:'ce2026',at:new Date().toISOString(),state:S},null,1)],{type:'application/json'});const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download=`CE特論_控え_${S.me.sid||''}_${Date.now()}.json`;x.click();}
- else if(a==='restore')$('fileIn').click();else if(a==='close')render();
+ else if(a==='backup'){const bl=new Blob([JSON.stringify({app:'ce2026',at:new Date().toISOString(),state:S},null,1)],{type:'application/json'});const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download=`CE特論_控え_${S.me.sid||''}_${Date.now()}.json`;x.click();S.bkAt=new Date().toISOString();save();setTimeout(render,50);}
+ else if(a==='restore')$('fileIn').click();else if(a==='undopull')undoPull();else if(a==='close')render();
 });
-$('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(o.app!=='ce2026')throw 0;S=mg(blank(),o.state);save();render();toast('控えから戻しました');}catch(x){toast('このファイルは読み込めません');}});e.target.value='';});
-function todoBox(){const L=nextTodo();if(!L.length)return '';return `<div class="box soft" style="margin:0 0 12px"><b>次にやること</b>${L.map(x=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><button class="btn g" data-go="${x.s.id}">${x.s.t}</button><span class="note">${x.s.d}${dueTag(x.s,x.st)}　${x.st==='done'?'記入中':'未着手'}</span></div>`).join('')}</div>`;}
+$('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(o.app!=='ce2026')throw 0;if(o.partial){restorePartial(o.state||{});return;}S=mg(blank(),o.state);save();render();toast('控えから戻しました');autoSync();}catch(x){toast('このファイルは読み込めません');}});e.target.value='';});
+function fillEmpty(a,b){Object.keys(b||{}).forEach(k=>{const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)){if(!a[k]||typeof a[k]!=='object')a[k]={};fillEmpty(a[k],v);}else if(a[k]==null||a[k]===''||a[k]===false||(Array.isArray(a[k])&&!a[k].length))a[k]=clone(v);});}
+/* ボードで作った控え（受け口の提出から）：入っていない欄だけ埋める。チームの版なら、読み込む前の入力を残して差し替える */
+function restorePartial(st){if(st.me)fillEmpty(S.me,st.me);if(st.pre)fillEmpty(S.pre,st.pre);if(st.hw)fillEmpty(S.hw,st.hw);if(st.sent)fillEmpty(S.sent,st.sent);if(st.T){const cur=clone(S.T);const nt=mg(blankT(),clone(st.T));S.Tprev={at:new Date().toISOString(),T:cur};diffPaths(cur,nt).forEach(p=>touch(p));S.T=nt;}save();render();toast(st.T?'チームの版を戻しました。中身を確かめて「メンバーに共有」を押してください':'提出したものから、入っていなかった欄を埋めました');autoSync();}
+function hasWork(){return !!(S.sent&&Object.keys(S.sent).length)||JSON.stringify(S.pre).length>200||JSON.stringify(S.hw).length>400;}
+function bkBox(){if(!hasWork())return '';const old=!S.bkAt||Date.now()-new Date(S.bkAt).getTime()>7*864e5;if(!old)return '';return `<div class="box soft" style="margin:0 0 12px"><b>控えの保存</b><p class="note" style="margin:4px 0">入力はこの端末のブラウザにだけ保存されています。履歴やキャッシュを消すと消えるので、ときどき控えをファイルに保存してください（最後の保存：${S.bkAt?fmt(S.bkAt):'まだ'}）。</p><button class="btn g" data-act="backup">控えをファイルに保存</button></div>`;}
+function todoBox(){const L=nextTodo();if(!L.length)return bkBox();return `<div class="box soft" style="margin:0 0 12px"><b>次にやること</b>${L.map(x=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><button class="btn g" data-go="${x.s.id}">${x.s.t}</button><span class="note">${x.s.d}${dueTag(x.s,x.st)}　${x.st==='done'?'記入中':'未着手'}</span></div>`).join('')}</div>`+bkBox();}
 function menu(){document.documentElement.classList.remove('m-team','m-solo');$('app').innerHTML=`<div class="mob"><h1>控え・文字</h1><div class="box"><div class="bar"><button class="btn g" data-act="big">文字：${S.big?'ふつうに':'大きく'}</button></div><div class="bar"><button class="btn g" data-act="backup">控えをファイルに保存</button><button class="btn g" data-act="restore">控えから戻す</button></div><p class="note">入力はこの端末に自動で保存されています。端末を替えるときは控えのファイルを使います。</p></div><div class="bar"><button class="btn" data-act="close">もどる</button></div></div>`;}
 (function(){const r0=render;render=function(){const n=document.querySelector('nav.side');const ns=n?n.scrollTop:0,y=scrollY;r0();const n2=document.querySelector('nav.side');if(n2){n2.scrollTop=ns;const on=n2.querySelector('.it.on');if(on){const a=on.getBoundingClientRect(),b=n2.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)on.scrollIntoView({block:'nearest'});}}scrollTo(0,y);};})();
 addEventListener('hashchange',render);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSync>5*60e3)autoSync();});
 (function(){const p=new URLSearchParams(location.search);if(p.get('sec'))S.sec=p.get('sec');})();
 render();
+autoSync();
 </script>
 </body>
 </html>
